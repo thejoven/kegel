@@ -311,8 +311,8 @@ const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) =>
                 </div>
             ) : (
                 <span className={`text-4xl font-bold font-mono tracking-tighter tabular-nums transition-colors duration-300 ${phase === ExercisePhase.WORK && timeLeft < 2.5 ? 'text-white' : 'text-neutral-300'}`}>
-                    {phase === ExercisePhase.IDLE ? "START" : Math.ceil(timeLeft)}
-                    <span className="text-sm font-light ml-1 text-neutral-500">s</span>
+                    {phase === ExercisePhase.IDLE ? "开始" : Math.ceil(timeLeft)}
+                    <span className="text-sm font-light ml-1 text-neutral-500">秒</span>
                 </span>
             )}
           </div>

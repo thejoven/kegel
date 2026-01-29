@@ -12,8 +12,8 @@ export const speak = (text: string) => {
   // Try to find a decent voice
   const voices = window.speechSynthesis.getVoices();
   // Prefer a calm female voice if available (heuristic: usually higher index or specific names, but defaults are often okay)
-  // We'll stick to default for reliability, but english is preferred if text is english
-  const preferredVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+  // We'll stick to default for reliability, but chinese is preferred if text is chinese
+  const preferredVoice = voices.find(v => v.lang.startsWith('zh')) || voices[0];
   if(preferredVoice) utterance.voice = preferredVoice;
 
   window.speechSynthesis.speak(utterance);

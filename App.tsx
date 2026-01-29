@@ -77,23 +77,23 @@ const App: React.FC = () => {
   // Text feedback
   const getFeedbackText = () => {
     switch (phase) {
-      case ExercisePhase.IDLE: return "Kegel Flow";
-      case ExercisePhase.PREPARE: return "Prepare...";
+      case ExercisePhase.IDLE: return "凯格尔训练";
+      case ExercisePhase.PREPARE: return "准备...";
       case ExercisePhase.WORK: 
-        if (timeLeft < 2.5) return "HOLD TIGHT!!";
-        if (timeLeft < 4) return "Keep squeezing!";
-        return "Contract";
-      case ExercisePhase.REST: return "Relax...";
-      case ExercisePhase.COMPLETED: return "Session Complete";
+        if (timeLeft < 2.5) return "坚持住！！";
+        if (timeLeft < 4) return "继续收紧！";
+        return "收缩";
+      case ExercisePhase.REST: return "放松...";
+      case ExercisePhase.COMPLETED: return "训练完成";
       default: return "";
     }
   };
 
   const getSubText = () => {
-      if (phase === ExercisePhase.WORK && timeLeft < 2.5) return "Almost there!";
-      if (phase === ExercisePhase.WORK) return "Pull muscles upward";
-      if (phase === ExercisePhase.REST) return "Release all tension";
-      if (phase === ExercisePhase.IDLE) return "Pelvic Floor Trainer";
+      if (phase === ExercisePhase.WORK && timeLeft < 2.5) return "快完成了！";
+      if (phase === ExercisePhase.WORK) return "向上收紧肌肉";
+      if (phase === ExercisePhase.REST) return "释放所有张力";
+      if (phase === ExercisePhase.IDLE) return "盆底肌训练器";
       return "";
   }
 
@@ -125,14 +125,14 @@ const App: React.FC = () => {
          <div className="absolute inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
             <div className="bg-[#1a1a1a] p-6 rounded-2xl w-full max-w-sm border border-neutral-800 shadow-2xl">
                 <h3 className="text-xl font-bold mb-6 flex items-center gap-2 text-white border-b border-neutral-800 pb-4">
-                    <Settings size={20} /> Settings
+                    <Settings size={20} /> 设置
                 </h3>
                 
                 <div className="space-y-6">
                     <div>
                         <div className="flex justify-between mb-2">
-                             <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">Work (Squeeze)</label>
-                             <span className="text-rose-400 font-mono text-xs">{settings.workDuration}s</span>
+                             <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">收缩时长</label>
+                             <span className="text-rose-400 font-mono text-xs">{settings.workDuration}秒</span>
                         </div>
                         <input 
                             type="range" min="3" max="30" step="1"
@@ -143,8 +143,8 @@ const App: React.FC = () => {
                     </div>
                     <div>
                         <div className="flex justify-between mb-2">
-                            <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">Rest (Relax)</label>
-                            <span className="text-emerald-400 font-mono text-xs">{settings.restDuration}s</span>
+                            <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">放松时长</label>
+                            <span className="text-emerald-400 font-mono text-xs">{settings.restDuration}秒</span>
                         </div>
                         <input 
                             type="range" min="3" max="30" step="1"
@@ -155,8 +155,8 @@ const App: React.FC = () => {
                     </div>
                     <div>
                         <div className="flex justify-between mb-2">
-                             <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">Cycles</label>
-                             <span className="text-blue-400 font-mono text-xs">{settings.cycles}x</span>
+                             <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider">循环次数</label>
+                             <span className="text-blue-400 font-mono text-xs">{settings.cycles}次</span>
                         </div>
                         <input 
                             type="range" min="3" max="20" step="1"
@@ -171,7 +171,7 @@ const App: React.FC = () => {
                     onClick={() => setShowSettings(false)}
                     className="w-full mt-8 py-3 bg-neutral-100 text-black font-bold rounded-lg hover:bg-white transition-all transform active:scale-95"
                 >
-                    Save Changes
+                    保存更改
                 </button>
             </div>
          </div>
@@ -248,7 +248,7 @@ const App: React.FC = () => {
 
       {/* Footer Info */}
       <div className="absolute bottom-6 text-neutral-600 text-[10px] flex items-center gap-2 font-mono uppercase tracking-widest opacity-40">
-         <span>Biofeedback Visualizer v1.0</span>
+         <span>生物反馈可视化器 v1.0</span>
       </div>
 
     </div>
