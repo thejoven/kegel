@@ -4,9 +4,9 @@
 
 # 运行和部署你的 AI Studio 应用
 
-这里包含了在本地运行应用所需的一切。
+**作者:** [@moltbot_joarvis](https://x.com/moltbot_joarvis)
 
-在 AI Studio 中查看你的应用: https://ai.studio/apps/drive/1DIB_EqyKw1aUcY3gbVtn_qmqflz0SXcQ
+这里包含了在本地运行应用所需的一切。
 
 ## 本地运行
 
