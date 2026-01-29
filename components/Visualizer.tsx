@@ -10,13 +10,12 @@ interface VisualizerProps {
 const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  // Animation state refs to persist values across renders without triggering re-renders
+  // Animation state refs
   const stateRef = useRef({
     currentRadius: 0,
     targetRadius: 0,
     rotationOffset: 0,
-    particles: [] as {x: number, y: number, r: number, vx: number, vy: number, alpha: number}[],
-    shakeIntensity: 0
+    particles: [] as {x: number, y: number, r: number, vx: number, vy: number, alpha: number, color: string}[],
   });
 
   useEffect(() => {
@@ -25,16 +24,20 @@ const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) =>
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Initialize particles once
+    // Gemini-inspired particle colors
+    const particleColors = ['#A8C7FA', '#D3E3FD', '#E8DEF8', '#F3E5F5', '#C4EED0'];
+
+    // Initialize particles
     if (stateRef.current.particles.length === 0) {
-      for(let i=0; i<50; i++) {
+      for(let i=0; i<120; i++) { 
         stateRef.current.particles.push({
-          x: (Math.random() - 0.5) * 300,
-          y: (Math.random() - 0.5) * 300,
-          r: Math.random() * 1.5,
-          vx: (Math.random() - 0.5) * 0.5,
-          vy: (Math.random() - 0.5) * 0.5,
-          alpha: Math.random()
+          x: (Math.random() - 0.5) * window.innerWidth,
+          y: (Math.random() - 0.5) * window.innerHeight,
+          r: Math.random() * 2.5,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          alpha: Math.random(),
+          color: particleColors[Math.floor(Math.random() * particleColors.length)]
         });
       }
     }
@@ -42,17 +45,14 @@ const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) =>
     let animationFrameId: number;
 
     const render = () => {
-      // 1. Setup Canvas sizing for High DPI
+      // 1. Setup Canvas sizing
       const parent = canvas.parentElement;
       if (parent) {
         const rect = parent.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
-        // Check if resize is needed
         if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
             canvas.width = rect.width * dpr;
             canvas.height = rect.height * dpr;
-            canvas.style.width = `${rect.width}px`;
-            canvas.style.height = `${rect.height}px`;
         }
         ctx.resetTransform();
         ctx.scale(dpr, dpr);
@@ -63,223 +63,210 @@ const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) =>
       const centerX = width / 2;
       const centerY = height / 2;
       
-      // Clear screen
+      // Clear screen (allowing background CSS to show through if transparent, but we draw glow)
       ctx.clearRect(0, 0, width, height);
       
-      // 2. Calculate Targets based on Phase
-      const maxRadius = Math.min(width, height) * 0.35; // Size of the outer ring
-      let targetRadiusPercent = 0.5; // Default idle
-      let color = '#525252'; // Neutral
-      let rgb = '82, 82, 82'; // RGB base for gradients
+      // 2. Targets & Gemini Colors
+      const maxRadius = Math.min(width, height) * 0.38; 
+      
+      let targetRadiusPercent = 0.5;
+      
+      // Gradients definition
+      let colorStart = '#ffffff';
+      let colorEnd = '#ffffff';
+      let rgbGlow = '255, 255, 255'; // For box-shadow like effects
+
+      const time = Date.now();
+      const breathe = Math.sin(time / 2000) * 0.04; 
 
       if (phase === ExercisePhase.WORK) {
-        // Dynamic tightening based on progress
+        // Tension: Squeeze In
         const startTighten = 0.85;
         const endTighten = 0.15;
         const linearProgress = startTighten - (progress * (startTighten - endTighten));
+        const tensionPulse = Math.sin(time / 150) * 0.02;
 
-        // Add "Breathing/Pulsing" Effect
-        const pulse = Math.sin(Date.now() / 150) * 0.035;
+        targetRadiusPercent = linearProgress + tensionPulse;
 
-        targetRadiusPercent = linearProgress + pulse;
-
-        color = '#ef4444'; // Red-500
-        rgb = '239, 68, 68';
+        // Gemini "Idea/Action" colors (Blue -> Purple)
+        colorStart = '#7c3aed'; // Violet 600
+        colorEnd = '#3b82f6';   // Blue 500
+        rgbGlow = '124, 58, 237';
       } else if (phase === ExercisePhase.REST) {
-        targetRadiusPercent = 0.85; // Wide open
-        color = '#4ade80'; // Green-400
-        rgb = '74, 222, 128';
+        // Relax: Expand Out
+        targetRadiusPercent = 0.85 + (breathe * 2.0); 
+        
+        // Gemini "Calm" colors (Cyan -> Teal)
+        colorStart = '#2dd4bf'; // Teal 400
+        colorEnd = '#06b6d4';   // Cyan 500
+        rgbGlow = '45, 212, 191';
       } else if (phase === ExercisePhase.PREPARE) {
-        targetRadiusPercent = 0.5;
-        color = '#f59e0b'; // Amber
-        rgb = '245, 158, 11';
+        targetRadiusPercent = 0.5 + breathe;
+        colorStart = '#facc15'; // Yellow
+        colorEnd = '#fb923c';   // Orange
+        rgbGlow = '250, 204, 21';
       } else if (phase === ExercisePhase.COMPLETED) {
-        targetRadiusPercent = 0.5;
-        color = '#3b82f6'; // Blue
-        rgb = '59, 130, 246';
+        targetRadiusPercent = 0.5 + breathe;
+        colorStart = '#10b981'; // Emerald
+        colorEnd = '#34d399';   
+        rgbGlow = '16, 185, 129';
+      } else {
+        // IDLE
+        targetRadiusPercent = 0.5 + breathe;
+        colorStart = '#94a3b8';
+        colorEnd = '#64748b';
+        rgbGlow = '148, 163, 184';
       }
 
       const targetRadius = maxRadius * targetRadiusPercent;
 
-      // 3. Update Physics/State
-      const lerpSpeed = phase === ExercisePhase.WORK ? 0.2 : 0.08;
+      // 3. Update Physics
+      const lerpSpeed = phase === ExercisePhase.WORK ? 0.15 : 0.03;
       stateRef.current.currentRadius += (targetRadius - stateRef.current.currentRadius) * lerpSpeed;
-      
-      // Constant rotation
-      stateRef.current.rotationOffset += 0.002;
+      stateRef.current.rotationOffset += 0.0005;
 
-      // Jitter (Tension) Logic
       let jitterX = 0;
       let jitterY = 0;
       if (phase === ExercisePhase.WORK) {
-          let intensity = 0;
-          if (progress > 0.5) intensity = 1.0; 
-          if (progress > 0.8) intensity = 3.0; 
-
+          let intensity = progress > 0.7 ? 2.0 : 0.5; 
           jitterX = (Math.random() - 0.5) * intensity;
           jitterY = (Math.random() - 0.5) * intensity;
       }
 
-      // 4. Drawing Logic
+      // 4. Drawing
       
-      // Draw Particles
+      // Ambient Glow
+      const glowGradient = ctx.createRadialGradient(centerX, centerY, stateRef.current.currentRadius * 0.8, centerX, centerY, width * 0.8);
+      glowGradient.addColorStop(0, `rgba(${rgbGlow}, 0.0)`);
+      glowGradient.addColorStop(0.3, `rgba(${rgbGlow}, 0.08)`);
+      glowGradient.addColorStop(1, `rgba(${rgbGlow}, 0.0)`);
+      ctx.fillStyle = glowGradient;
+      ctx.fillRect(0, 0, width, height);
+
+      // Particles
       stateRef.current.particles.forEach(p => {
-          // Move particles
           p.x += p.vx;
           p.y += p.vy;
           
           if (phase === ExercisePhase.WORK) {
-             p.x = p.x * 0.98;
-             p.y = p.y * 0.98;
-          } else if (phase === ExercisePhase.REST) {
-             p.x = p.x * 1.01;
-             p.y = p.y * 1.01;
+             // Suck particles in slightly during work
+             const dx = p.x;
+             const dy = p.y; // relative to center 0,0 (wait, p is relative to center? no logic above is relative to 0)
+             // Logic correction: p.x is offset from center
+             p.x = p.x * 0.99;
+             p.y = p.y * 0.99;
+          } else {
+             p.x = p.x * 1.002;
+             p.y = p.y * 1.002;
           }
 
-          const boundary = maxRadius * 2.5;
+          const boundary = Math.max(width, height) * 0.6;
           if (p.x > boundary) p.x = -boundary;
           if (p.x < -boundary) p.x = boundary;
           if (p.y > boundary) p.y = -boundary;
           if (p.y < -boundary) p.y = boundary;
 
-          ctx.fillStyle = color;
-          ctx.globalAlpha = p.alpha * 0.5;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha * (phase === ExercisePhase.WORK ? 0.6 : 0.3);
           ctx.beginPath();
           ctx.arc(centerX + p.x, centerY + p.y, p.r, 0, Math.PI * 2);
           ctx.fill();
       });
       ctx.globalAlpha = 1;
 
-      // --- ZELDA STYLE PROGRESS RING ---
-      const progressRadius = maxRadius + 35;
+      // --- Main Rings ---
+      const progressRadius = maxRadius + 30;
       const startAngle = -Math.PI / 2;
       const endAngle = startAngle + (Math.PI * 2 * progress);
-      
-      // Container Background
+
+      // Gradient for ring
+      const ringGradient = ctx.createLinearGradient(centerX - progressRadius, centerY - progressRadius, centerX + progressRadius, centerY + progressRadius);
+      ringGradient.addColorStop(0, colorStart);
+      ringGradient.addColorStop(1, colorEnd);
+
+      // Background Ring
       ctx.beginPath();
       ctx.arc(centerX, centerY, progressRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-      ctx.lineWidth = 16;
-      ctx.lineCap = 'butt';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Container Borders
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, progressRadius - 8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, progressRadius + 8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Active Bar
+      // Active Ring
       if (progress > 0.01) {
           ctx.save();
           ctx.beginPath();
           ctx.arc(centerX, centerY, progressRadius, startAngle, endAngle);
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 10;
+          ctx.strokeStyle = ringGradient;
+          ctx.lineWidth = 6;
           ctx.lineCap = 'round';
-          
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 15;
+          ctx.shadowColor = `rgba(${rgbGlow}, 0.6)`;
+          ctx.shadowBlur = 20;
           ctx.stroke();
-          
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          
           ctx.restore();
           
-          // Tip Flash
+          // Tip
           const tipX = centerX + Math.cos(endAngle) * progressRadius;
           const tipY = centerY + Math.sin(endAngle) * progressRadius;
-          
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = '#fff';
+          ctx.shadowColor = `rgba(${rgbGlow}, 1)`;
+          ctx.shadowBlur = 15;
           ctx.beginPath();
-          ctx.arc(tipX, tipY, 4, 0, Math.PI * 2);
+          ctx.arc(tipX, tipY, 5, 0, Math.PI * 2);
           ctx.fill();
           ctx.shadowBlur = 0;
       }
 
-      // Outer Static Ring
-      ctx.strokeStyle = '#333';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for(let i=0; i<60; i++) {
-          const angle = (i / 60) * Math.PI * 2;
-          const r1 = maxRadius + 50; 
-          const r2 = maxRadius + (i % 5 === 0 ? 65 : 55);
-          const x1 = centerX + Math.cos(angle) * r1;
-          const y1 = centerY + Math.sin(angle) * r1;
-          const x2 = centerX + Math.cos(angle) * r2;
-          const y2 = centerY + Math.sin(angle) * r2;
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-      }
-      ctx.stroke();
-
-      // Draw The "Iris" / Aperture
+      // --- Central Organic Shape (Iris) ---
       ctx.save();
       ctx.translate(centerX + jitterX, centerY + jitterY);
       ctx.rotate(stateRef.current.rotationOffset);
 
-      // Draw connecting lines (Iris muscle fibers)
-      const numLines = 24;
+      const numLines = 32;
       const innerRadius = stateRef.current.currentRadius;
       
-      // Gradient: Bright at innerRadius -> Transparent at maxRadius
-      // Using radial gradient centered at (0,0) which matches our context translation
+      // Gradient Lines
       const lineGradient = ctx.createRadialGradient(0, 0, innerRadius, 0, 0, maxRadius);
-      lineGradient.addColorStop(0, `rgba(${rgb}, 0.9)`); // Bright Center
-      lineGradient.addColorStop(0.6, `rgba(${rgb}, 0.3)`); // Fade
-      lineGradient.addColorStop(1, `rgba(${rgb}, 0)`);   // Transparent Edge
+      lineGradient.addColorStop(0, `rgba(${rgbGlow}, 0.8)`);
+      lineGradient.addColorStop(0.5, `rgba(${rgbGlow}, 0.1)`);
+      lineGradient.addColorStop(1, `rgba(${rgbGlow}, 0)`);
 
       ctx.strokeStyle = lineGradient;
       ctx.lineWidth = 2;
       
       for(let i=0; i<numLines; i++) {
           const angle = (i / numLines) * Math.PI * 2;
+          // Organic curve effect
+          const curveOffset = Math.sin(time/1000 + i) * 10;
+
           const x1 = Math.cos(angle) * innerRadius;
           const y1 = Math.sin(angle) * innerRadius;
-          const x2 = Math.cos(angle + 0.5) * maxRadius;
-          const y2 = Math.sin(angle + 0.5) * maxRadius;
+          
+          const x2 = Math.cos(angle + 0.3) * (maxRadius + curveOffset);
+          const y2 = Math.sin(angle + 0.3) * (maxRadius + curveOffset);
 
           ctx.beginPath();
           ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
+          ctx.bezierCurveTo(
+              Math.cos(angle + 0.1) * (innerRadius + 50), Math.sin(angle + 0.1) * (innerRadius + 50),
+              Math.cos(angle + 0.2) * (maxRadius - 50), Math.sin(angle + 0.2) * (maxRadius - 50),
+              x2, y2
+          );
           ctx.stroke();
       }
 
-      // Draw Inner "Hole" (The Void)
-      ctx.globalAlpha = 1;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 30;
-      
-      ctx.fillStyle = '#000';
+      // Central Void
+      ctx.fillStyle = '#000'; // Deep black center
       ctx.beginPath();
       ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = color;
+      // Glowing Rim
+      ctx.strokeStyle = ringGradient;
       ctx.lineWidth = 3;
+      ctx.shadowColor = `rgba(${rgbGlow}, 0.8)`;
+      ctx.shadowBlur = 25;
       ctx.beginPath();
       ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Outer Boundary Ring
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.3;
-      ctx.beginPath();
-      ctx.arc(0, 0, maxRadius, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.restore();
@@ -295,25 +282,29 @@ const Visualizer: React.FC<VisualizerProps> = ({ phase, progress, timeLeft }) =>
   }, [phase, progress, timeLeft]);
 
   return (
-    <div className="w-full h-full flex items-center justify-center relative">
+    <div className="absolute inset-0 w-full h-full">
         <canvas 
             ref={canvasRef} 
-            className="w-full h-full max-w-[400px] max-h-[400px]"
+            className="w-full h-full block"
         />
-        {/* Text Overlay */}
+        {/* Central Overlay Text */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-             <div className="flex flex-col items-center justify-center">
+             <div className="flex flex-col items-center justify-center z-10">
             {phase === ExercisePhase.COMPLETED ? (
-                <div className="text-emerald-500 scale-150 drop-shadow-[0_0_20px_rgba(16,185,129,0.9)] animate-in zoom-in duration-300">
-                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <div className="text-emerald-400 scale-150 drop-shadow-[0_0_25px_rgba(52,211,153,0.8)] animate-in zoom-in duration-500">
+                    <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                 </div>
             ) : (
-                <span className={`text-4xl font-bold font-mono tracking-tighter tabular-nums transition-colors duration-300 ${phase === ExercisePhase.WORK && timeLeft < 2.5 ? 'text-white' : 'text-neutral-300'}`}>
-                    {phase === ExercisePhase.IDLE ? "开始" : Math.ceil(timeLeft)}
-                    <span className="text-sm font-light ml-1 text-neutral-500">秒</span>
-                </span>
+                <div className="flex flex-col items-center">
+                    <span className={`text-6xl md:text-8xl font-bold tracking-tighter tabular-nums transition-colors duration-300 drop-shadow-2xl ${phase === ExercisePhase.WORK && timeLeft < 2.5 ? 'text-white' : 'text-white/90'}`}>
+                        {phase === ExercisePhase.IDLE ? "" : Math.ceil(timeLeft)}
+                    </span>
+                    {phase === ExercisePhase.IDLE && (
+                         <span className="text-white/50 text-lg font-light tracking-widest uppercase">等待开始</span>
+                    )}
+                </div>
             )}
           </div>
         </div>

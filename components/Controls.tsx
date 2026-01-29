@@ -14,7 +14,7 @@ const Controls: React.FC<ControlsProps> = ({ phase, isActive, onStart, onStop })
      return (
         <button
           onClick={onStop}
-          className="flex items-center gap-2 px-8 py-3 bg-neutral-800 hover:bg-neutral-700 text-white rounded-full transition-all duration-300 shadow-lg border border-neutral-700"
+          className="flex items-center gap-2 px-8 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white rounded-full transition-all duration-300 border border-white/10 shadow-[0_0_15px_rgba(255,255,255,0.1)]"
         >
           <RefreshCcw size={20} />
           <span>重置</span>
@@ -27,15 +27,21 @@ const Controls: React.FC<ControlsProps> = ({ phase, isActive, onStart, onStop })
       {!isActive ? (
         <button
           onClick={onStart}
-          className="flex items-center gap-2 px-8 py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-full transition-all duration-300 shadow-[0_0_20px_rgba(225,29,72,0.4)] font-medium text-lg hover:scale-105 active:scale-95"
+          className="group relative flex items-center gap-2 px-10 py-4 rounded-full transition-all duration-300 hover:scale-105 active:scale-95 overflow-hidden"
         >
-          <Play size={24} fill="currentColor" />
-          <span>开始训练</span>
+          {/* Gemini Gradient Background */}
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600 opacity-90 group-hover:opacity-100 transition-opacity"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 opacity-0 group-hover:opacity-30 blur-xl transition-opacity"></div>
+          
+          <span className="relative z-10 text-white font-medium text-lg tracking-wide flex items-center gap-2">
+            <Play size={24} fill="currentColor" />
+            开始训练
+          </span>
         </button>
       ) : (
         <button
           onClick={onStop}
-          className="flex items-center gap-2 px-8 py-4 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-full transition-all duration-300 border border-neutral-700"
+          className="flex items-center gap-2 px-8 py-4 bg-black/40 hover:bg-black/60 backdrop-blur-md text-neutral-300 rounded-full transition-all duration-300 border border-white/10"
         >
           <Square size={20} fill="currentColor" />
           <span>停止</span>

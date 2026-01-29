@@ -42,7 +42,7 @@ export const useKegelEngine = (settings: ExerciseSettings) => {
     setIsActive(false);
     setPhase(ExercisePhase.COMPLETED);
     audioService.playComplete();
-    speak("训练完成。做得很好。");
+    speak("训练完成。做得好。");
   }, []);
 
   const startPhase = useCallback((newPhase: ExercisePhase, duration: number) => {
@@ -53,7 +53,7 @@ export const useKegelEngine = (settings: ExerciseSettings) => {
     
     // Audio/Speech cues
     if (newPhase === ExercisePhase.PREPARE) {
-        speak("准备开始。");
+        speak("准备开始");
     } else if (newPhase === ExercisePhase.WORK) {
         audioService.playWorkStart();
         speak("收缩");
